@@ -181,7 +181,8 @@ def calculate_allocation_temperature(daily_avg_temperature: np.ndarray) -> np.nd
 
 def compute_holidays(year: int) -> set:
     """
-    Compute statutory German public holidays per BDEW guideline §6.1.1.
+    Compute the nationwide German public holidays of the BDEW guideline
+    (Anlage 3, Tabelle 24).
 
     :param year: Target year
     :type year: int
@@ -189,7 +190,8 @@ def compute_holidays(year: int) -> set:
     :rtype: set
 
     .. note::
-        Holidays are treated as Sundays (weekday 7) in the hourly-factor lookup.
+        :func:`calculate` treats holidays as Sundays (weekday 7), for the weekday
+        factor and the hourly factors.
         Nationwide holidays: New Year's Day, Good Friday, Easter Monday, Labour Day,
         Ascension Day, Whit Monday, German Unity Day, Christmas Day (×2).
     """
@@ -663,9 +665,11 @@ def calculate(annual_heat_kWh: Optional[float],
     # T_allo(D) = (T_D*8 + T_{D-1}*4 + T_{D-2}*2 + T_{D-3}*1) / 15
     daily_alloc_temp = calculate_allocation_temperature(daily_avg_temperature)
 
-    # Statutory holidays get the weekday number 6 (Saturday), as in 0.6.0
+    # Statutory holidays are treated as Sundays (7), for the weekday factor and the
+    # hourly factors (BDEW guideline, Anlage 3, Tabelle 24). Up to 0.6.0 they got
+    # the Saturday ones
     holiday_dates = np.array(sorted(compute_holidays(year)), dtype='datetime64[D]')
-    daily_weekdays[np.isin(days_of_year, holiday_dates)] = 6
+    daily_weekdays[np.isin(days_of_year, holiday_dates)] = 7
 
     # Building-specific coefficients and weekday factors (table is read once per process)
     (h_A, h_B, h_C, h_D, mH, bH, mW, bW), weekday_factors = _profile_parameters(profile_type + subtype)

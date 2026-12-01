@@ -165,6 +165,25 @@ def test_each_day_of_a_week_gets_its_hourly_row(constant_try, hourly_data, profi
         np.testing.assert_allclose(shapes.loc[day].values, row / row.sum(), rtol=1e-12, atol=0)
 
 
+HOLIDAYS_2015 = pd.DatetimeIndex(sorted(bdew.compute_holidays(2015)))
+
+
+@pytest.mark.parametrize("profile", ["GKO34", "GHA34", "GBA34", "GWA34"])
+def test_holidays_are_treated_as_sundays(constant_try, profile):
+    # Leitfaden, Anlage 3, Tabelle 24: all nationwide holidays take the Sunday.
+    # At a constant temperature a holiday gets exactly the daily demand and the
+    # hourly shape of a Sunday. Up to 0.6.0 it got those of a Saturday
+    result = bdew.calculate(10_000.0, profile[:3], profile[3:], constant_try, 2015)
+    daily, shapes = _days(result)
+    sunday, saturday = pd.Timestamp("2015-01-18"), pd.Timestamp("2015-01-17")
+    assert len(HOLIDAYS_2015) == 9
+    for holiday in HOLIDAYS_2015:
+        assert daily[holiday] == pytest.approx(daily[sunday], rel=1e-12)
+        np.testing.assert_allclose(shapes.loc[holiday].values, shapes.loc[sunday].values,
+                                   rtol=1e-12, atol=0)
+        assert daily[holiday] != pytest.approx(daily[saturday], rel=1e-6)
+
+
 @pytest.mark.parametrize("profile", ["GKO34", "GBD34", "HMF34"])
 def test_daily_sums_follow_the_weekday_factors(constant_try, profile):
     # Constant temperature: the same h-value every day, so the daily demand is
