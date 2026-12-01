@@ -112,13 +112,12 @@ The golden-master tests pin the current behaviour of the first two items
 (`tests/golden_cases.py`), so fixing one of them shows up there as an intended
 change.
 
-- **Holidays and Sundays get the wrong weekday code.** The calendar helpers
-  (`generate_year_months_days_weekdays`) number weekdays 1 = Sunday to
-  7 = Saturday, consistent with the BDEW coefficient tables, although their
-  docstrings say 1 = Monday. Two places assume 7 = Sunday instead:
-  - BDEW: public holidays are set to weekday 7 and so get the Saturday
-    factors and hourly shape, not the Sunday ones the BDEW guideline
-    (§6.1.1) prescribes.
+- **Holidays and Sundays get the wrong day type.** Weekdays are numbered
+  1 = Monday to 7 = Sunday (ISO 8601) in the calendar helpers
+  (`generate_year_months_days_weekdays`) and in the BDEW coefficient tables.
+  Two places still treat Saturday as the Sunday:
+  - BDEW: public holidays get the Saturday factors and hourly shape, not the
+    Sunday ones the BDEW guideline (Anlage 3, Tabelle 24) prescribes.
   - VDI 4655: the Sunday/holiday type days (`…S…`) go to Saturdays, and
     Sundays are treated as working days.
 
