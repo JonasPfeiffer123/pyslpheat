@@ -2,6 +2,58 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] — 2026-12-01
+
+### Fixed
+- BDEW: public holidays get the Sunday weekday factor and the Sunday hourly
+  factors, as the guideline prescribes (Leitfaden 27.03.2026, Anlage 3,
+  Tabelle 24). They got weekday 7, which in the old numbering
+  (1 = Sunday … 7 = Saturday) was Saturday
+- BDEW: the Sunday hourly factors of `GKO` are those of BGW P 2006/8,
+  Anhang III. In all temperature classes they were a copy of the Monday ones
+- BDEW: `GBA` (bakeries) and `GGA` (restaurants) had each other's weekday
+  factors, in every subtype. They are now those of the guideline (Anlage 6);
+  the sigmoid and linear coefficients were right
+
+Effect, 100 MWh/a, 2015, TRY2015 Bautzen; annual totals are unchanged:
+
+| Profile | Daily sums | Hourly shape | Annual peak |
+|---|---|---|---|
+| `GKO34` | holidays +6.35 %, other days −0.13 % | 52 Sundays and 9 holidays, up to +147 % of the daily mean in one hour | −0.13 % |
+| `GHA34` | holidays −7.50 %, other days +0.16 % | 9 holidays | +0.16 % |
+| `GBD34` | holidays +20.1 %, other days −0.36 % | 9 holidays | −0.36 % |
+| `GBA34` | Saturdays −53.1 %, Mon–Fri +7.4 to +16.5 %, Sundays −5.3 %, holidays −7.6 % | 9 holidays | −22.1 % |
+| `GGA34` | Saturdays +111 %, Mon–Fri −7.8 to −15.0 %, Sundays +4.6 %, holidays +106 % | unchanged | −11.7 % |
+| `HEF`, `HMF` | unchanged | unchanged | unchanged |
+
+The other commercial profile types change on holidays as GHA and GBD do.
+
+### Changed
+- Weekdays are numbered 1 = Monday … 7 = Sunday (ISO 8601) throughout:
+  `bdew.generate_year_months_days_weekdays` and
+  `vdi4655.generate_year_months_days_weekdays` return ISO weekday numbers
+  (before 1 = Sunday … 7 = Saturday, although the docstrings said
+  1 = Monday). Code that uses these numbers directly has to be adapted.
+  The weekday columns of `data/bdew/daily_coefficients.csv` are labelled
+  `1` … `7` = Mo … So, and the `Wochentag` column of
+  `data/bdew/hourly_coefficients.csv` is recoded the same way; every factor
+  keeps its weekday. This renumbering alone changes no result
+- VDI 4655 results are unchanged: Saturdays still get the Sunday/holiday day
+  type and Sundays the working-day type (known issue)
+
+### Documentation
+- Documentation: new section "Weekdays and holidays" (BDEW); sources of the
+  weekday and hourly factors
+- README: the BDEW part of the known issue about weekday numbers is fixed;
+  the VDI 4655 part stays a known issue
+
+### Tests
+- `tests/test_weekdays.py`: weekday numbers of known dates and of every year
+  from 1900 to 2100, weekday factors against the guideline, hourly rows
+  against P 2006/8 and Hellwig (2003), and what `calculate()` gives Saturdays,
+  Sundays and holidays
+- Golden master: the GBD, GKO and GMF cases are re-recorded
+
 ## [0.6.0] — 2026-11-16
 
 ### Added
