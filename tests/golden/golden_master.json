@@ -35,7 +35,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_HMF03_2023_dhw_share": {
       "status": "ok",
@@ -91,7 +91,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: the GKO Sunday hourly factors are those of BGW P 2006/8, Anhang III (they held the Monday ones), which also changes the holidays; BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_HEF03_2021": {
       "status": "ok",
@@ -175,7 +175,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: the GKO Sunday hourly factors are those of BGW P 2006/8, Anhang III (they held the Monday ones), which also changes the holidays; BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_GMF03_2023": {
       "status": "ok",
@@ -203,7 +203,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_GBD03_2023_dhs_call": {
       "status": "ok",
@@ -231,7 +231,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_HMF03_2023_dhs_call_defaults": {
       "status": "ok",
@@ -287,7 +287,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_HMF03_2023_heating_exponent": {
       "status": "ok",
@@ -455,7 +455,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: the GKO Sunday hourly factors are those of BGW P 2006/8, Anhang III (they held the Monday ones), which also changes the holidays; BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_GKO03_2023_mode_c": {
       "status": "ok",
@@ -483,7 +483,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: the GKO Sunday hourly factors are those of BGW P 2006/8, Anhang III (they held the Monday ones), which also changes the holidays; BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_HEF33_2023_mode_c_limit_share": {
       "status": "ok",
@@ -567,7 +567,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_HMF03_2023_draw_events": {
       "status": "ok",
@@ -651,7 +651,7 @@
           "key": "bdew_GBD03_2023_try2045_winter::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_GBD03_2024_try8760": {
       "status": "ok",
@@ -679,7 +679,7 @@
           "key": "bdew_GBD03_2024_try8760::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_GBD03_2024_leap": {
       "status": "ok",
@@ -707,7 +707,7 @@
           "key": "bdew_GBD03_2024_try8760::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "Re-recorded for 0.7.0: BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
     },
     "bdew_HMF03_2024_leap_stochastic_draw_events": {
       "status": "ok",

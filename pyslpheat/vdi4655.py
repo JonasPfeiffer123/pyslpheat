@@ -147,9 +147,9 @@ def generate_year_months_days_weekdays(year: int) -> Tuple[np.ndarray, np.ndarra
     month_start = days_of_year.astype('datetime64[M]')
     days = (days_of_year - month_start).astype(int) + 1
     
-    # Calculate weekday numbers (1=Monday, 7=Sunday)
-    # NumPy weekday: 0=Monday, 6=Sunday, convert to 1=Monday, 7=Sunday
-    weekdays = ((days_of_year.astype('datetime64[D]').astype(int) + 4) % 7) + 1
+    # ISO weekday numbers (1=Monday, 7=Sunday); day 0 of datetime64, 1970-01-01, is a Thursday.
+    # Up to 0.6.0 the numbers ran from 1=Sunday to 7=Saturday.
+    weekdays = ((days_of_year.astype('datetime64[D]').astype(int) + 3) % 7) + 1
     
     return days_of_year, months, days, weekdays
 
@@ -396,7 +396,10 @@ def calculation_load_profile(TRY: str,
                      np.where((daily_avg_temperature >= 5) & (daily_avg_temperature <= 15), "Ü", "S"))
     
     # Day type classification (workday vs weekend/holiday)
-    day_type = np.where((weekdays == 7) | np.isin(days_of_year, holidays), "S", "W")  # Sunday=7 or holiday
+    # Known issue (README): Saturdays (6) and holidays get the Sunday/holiday type "S",
+    # Sundays the working-day type "W". Kept as in 0.6.0 until the VDI 4655 day types
+    # are checked against the standard
+    day_type = np.where((weekdays == 6) | np.isin(days_of_year, holidays), "S", "W")
     
     # Cloud cover classification (only for non-summer days)
     cloud_classification = np.where(season == "S", "X", 

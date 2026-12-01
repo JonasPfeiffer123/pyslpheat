@@ -96,11 +96,14 @@ def generate_year_months_days_weekdays(year: int) -> Tuple[np.ndarray, np.ndarra
 
     :param year: Target year
     :type year: int
-    :return: Tuple of (days_of_year, months, days, weekdays) with weekday 1=Monday, 7=Sunday
+    :return: Tuple of (days_of_year, months, days, weekdays) with ISO weekdays 1=Monday, 7=Sunday
     :rtype: Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]
-    
+
     .. note::
-        Handles leap years automatically. Weekdays use ISO numbering.
+        Handles leap years automatically. The weekday numbers are those of the
+        weekday columns in ``daily_coefficients.csv`` and of the ``Wochentag``
+        column in ``hourly_coefficients.csv``. Up to 0.6.0 they ran from
+        1=Sunday to 7=Saturday, as did both tables.
     """
     start_date = np.datetime64(f'{year}-01-01')
     
@@ -118,8 +121,8 @@ def generate_year_months_days_weekdays(year: int) -> Tuple[np.ndarray, np.ndarra
     month_start = days_of_year.astype('datetime64[M]')
     days = (days_of_year - month_start).astype(int) + 1
     
-    # Calculate weekday numbers (1=Monday, 7=Sunday)
-    weekdays = ((days_of_year.astype('datetime64[D]').astype(int) + 4) % 7) + 1
+    # ISO weekday numbers (1=Monday, 7=Sunday); day 0 of datetime64, 1970-01-01, is a Thursday
+    weekdays = ((days_of_year.astype('datetime64[D]').astype(int) + 3) % 7) + 1
     
     return days_of_year, months, days, weekdays
 
@@ -178,7 +181,8 @@ def calculate_allocation_temperature(daily_avg_temperature: np.ndarray) -> np.nd
 
 def compute_holidays(year: int) -> set:
     """
-    Compute statutory German public holidays per BDEW guideline §6.1.1.
+    Compute the nationwide German public holidays of the BDEW guideline
+    (Anlage 3, Tabelle 24).
 
     :param year: Target year
     :type year: int
@@ -186,7 +190,8 @@ def compute_holidays(year: int) -> set:
     :rtype: set
 
     .. note::
-        Holidays are treated as Sundays (weekday 7) in the hourly-factor lookup.
+        :func:`calculate` treats holidays as Sundays (weekday 7), for the weekday
+        factor and the hourly factors.
         Nationwide holidays: New Year's Day, Good Friday, Easter Monday, Labour Day,
         Ascension Day, Whit Monday, German Unity Day, Christmas Day (×2).
     """
@@ -308,7 +313,7 @@ def get_weekday_factor(daily_weekdays: np.ndarray,
     :type profile_type: str
     :param subtype: Profile variant ("Ausprägung"), e.g. ``'03'`` or ``'34'``
     :type subtype: str
-    :param daily_data: BDEW coefficients DataFrame with weekday columns '1'-'7'
+    :param daily_data: BDEW coefficients DataFrame with weekday columns '1' (Monday) to '7' (Sunday)
     :type daily_data: pd.DataFrame
     :return: Weekday factors for each day (typically 0.5-1.5)
     :rtype: np.ndarray
@@ -409,7 +414,7 @@ def _hourly_factors(profile_type: str,
 
     :param profile_type: BDEW building type
     :type profile_type: str
-    :param daily_weekdays: Weekday number of each day
+    :param daily_weekdays: ISO weekday number of each day (1=Monday, 7=Sunday)
     :type daily_weekdays: np.ndarray
     :param temperature_class: Temperature class [°C] of each hour (24 per day), as tabulated
     :type temperature_class: np.ndarray
@@ -660,7 +665,9 @@ def calculate(annual_heat_kWh: Optional[float],
     # T_allo(D) = (T_D*8 + T_{D-1}*4 + T_{D-2}*2 + T_{D-3}*1) / 15
     daily_alloc_temp = calculate_allocation_temperature(daily_avg_temperature)
 
-    # Override weekday to 7 (Sunday) for statutory holidays (BDEW guideline §6.1.1)
+    # Statutory holidays are treated as Sundays (7), for the weekday factor and the
+    # hourly factors (BDEW guideline, Anlage 3, Tabelle 24). Up to 0.6.0 they got
+    # the Saturday ones
     holiday_dates = np.array(sorted(compute_holidays(year)), dtype='datetime64[D]')
     daily_weekdays[np.isin(days_of_year, holiday_dates)] = 7
 
@@ -686,7 +693,7 @@ def calculate(annual_heat_kWh: Optional[float],
 
     h_T_total = h_T_heating + h_T_dhw
 
-    # Apply weekday factors (daily_weekdays: 1=Monday .. 7=Sunday)
+    # Apply weekday factors (daily_weekdays and weekday_factors: 1=Monday .. 7=Sunday)
     F_D = weekday_factors[daily_weekdays - 1]
 
     # ── Normalization: KW and optional heating slope factor α ────────────────

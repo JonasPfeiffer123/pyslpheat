@@ -112,17 +112,11 @@ The golden-master tests pin the current behaviour of the first two items
 (`tests/golden_cases.py`), so fixing one of them shows up there as an intended
 change.
 
-- **Holidays and Sundays get the wrong weekday code.** The calendar helpers
-  (`generate_year_months_days_weekdays`) number weekdays 1 = Sunday to
-  7 = Saturday, consistent with the BDEW coefficient tables, although their
-  docstrings say 1 = Monday. Two places assume 7 = Sunday instead:
-  - BDEW: public holidays are set to weekday 7 and so get the Saturday
-    factors and hourly shape, not the Sunday ones the BDEW guideline
-    (§6.1.1) prescribes.
-  - VDI 4655: the Sunday/holiday type days (`…S…`) go to Saturdays, and
-    Sundays are treated as working days.
-
-  Fixing this changes results for every year.
+- **VDI 4655: Saturdays get the Sunday/holiday day type.** The Sunday/holiday
+  type days (`…S…`) go to Saturdays and holidays, and Sundays are treated as
+  working days. Weekdays are numbered 1 = Monday to 7 = Sunday (ISO 8601);
+  the classification still tests for weekday 6. Fixing this changes results
+  for every year.
 - **`peak_design_kW` without `design_temperature` is ignored.** Design-load
   scaling (modes B and C) needs both values. If `annual_heat_kWh` and only
   `peak_design_kW` are given, the profile is scaled by annual energy alone and

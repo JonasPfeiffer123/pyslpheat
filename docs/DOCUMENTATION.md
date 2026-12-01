@@ -13,6 +13,7 @@ Implements two German standards: **BDEW** (hourly, climate-dependent) and **VDI 
    - [Return value](#return-value)
    - [Profile types](#profile-types)
    - [Hourly factors](#hourly-factors)
+   - [Weekdays and holidays](#weekdays-and-holidays)
    - [Configuration options](#configuration-options)
      - [DHW share](#dhw-share-dhw_share)
      - [Heating limit temperature](#heating-limit-temperature-heating_limit_temp)
@@ -185,6 +186,42 @@ a day always add up to its daily demand from the SigLinDe function.
 Up to 0.4.2 the interpolation had the wrong sign and hours outside the table
 got no load; up to 0.4.3 the daily sums of the factors were not scaled (see
 the changelog).
+
+---
+
+### Weekdays and holidays
+
+Weekdays are numbered as in ISO 8601, 1 = Monday … 7 = Sunday, everywhere:
+in `generate_year_months_days_weekdays`, in the weekday columns `1` … `7` of
+`data/bdew/daily_coefficients.csv` (the weekday factors F_WT, Mo … So as in
+the guideline) and in the column `Wochentag` of
+`data/bdew/hourly_coefficients.csv`.
+
+| Day | Weekday factor | Hourly factors |
+|---|---|---|
+| Monday … Saturday | factor of the weekday | table of the weekday |
+| Sunday | Sunday factor | Sunday table |
+| Nationwide public holiday | Sunday factor | Sunday table |
+
+The public holidays are the nine nationwide ones of the guideline
+(`compute_holidays`: New Year's Day, Good Friday, Easter Monday, Labour Day,
+Ascension Day, Whit Monday, German Unity Day, Christmas Day and Boxing Day).
+The guideline gives all of them the Sunday for the weekday factor, because
+consumption on holidays is closest to that on Sundays (Leitfaden 27.03.2026,
+Anlage 3, Tabelle 24). The hourly factors follow the same day.
+
+Residential profiles (HEF, HMF) have the weekday factor 1 and the same hourly
+factors on every day, so weekdays and holidays do not affect them.
+
+The weekday factors were checked against the guideline of 27.03.2026
+(Anlage 6), the hourly factors of GKO, GHA and GMK against BGW P 2006/8
+(Anhang III, one table per weekday) and those of the bakeries against Hellwig
+(2003, Anhang 3).
+
+Up to 0.6.0 weekdays ran from 1 = Sunday to 7 = Saturday in the code and in
+both tables. Public holidays got weekday 7 and so the Saturday factors. The
+Sunday hourly factors of GKO were a copy of the Monday ones, and GBA and GGA
+had each other's weekday factors (see the changelog).
 
 ---
 
@@ -715,6 +752,8 @@ deutsche Feiertage für das gewählte Jahr automatisch befüllt werden.
 Defines the SigLinDe sigmoid + linear daily demand formula and the coefficient
 table for all residential (HEF, HMF) and commercial (G-type) profile classes.
 → Coefficient data extracted into `data/bdew/daily_coefficients.csv`.
+Weekday factors (Anlage 6) and the treatment of public holidays (Anlage 3,
+Tabelle 24) checked against the edition of 27.03.2026.
 
 **FfE München (July 2015)**
 *Weiterentwicklung des Standardlastprofilverfahrens Gas*
@@ -724,7 +763,13 @@ Underlying method for subtypes 33/34 with non-zero linear correction terms
 **BGW/DVGW (August 2006)**
 *Anwendung von Standardlastprofilen zur Belieferung nichtleistungsgemessener Kunden*
 Hourly shape factors (Stundenfaktoren) by temperature class and weekday type.
-→ Extracted into `data/bdew/hourly_coefficients.csv`.
+→ Extracted into `data/bdew/hourly_coefficients.csv`. Anhang III holds one
+table per weekday (Montag … Sonntag) for GKO, GHA and GMK.
+
+**Hellwig, M. (2003)**
+*Entwicklung und Anwendung parametrisierter Standard-Lastprofile*,
+dissertation, TU München. Anhang 3: hourly factors of the individual
+commercial categories, one table per weekday.
 
 ### VDI 4655 module
 
