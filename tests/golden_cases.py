@@ -154,7 +154,7 @@ CASES: Dict[str, Dict[str, Any]] = {
         "2045_summer",
         annual_heating_kWh=60_000.0, annual_dhw_kWh=12_000.0, annual_electricity_kWh=1,
         building_type="MFH", number_people_household=2, year=2023, climate_zone="9"),
-    # Climate zone without factors: reference implementation falls back to defaults
+    # Climate zone without factors: an error (up to 0.7.0 flat default factors)
     "vdi_EFH_2023_unknown_zone": _vdi(
         annual_heating_kWh=15_000.0, annual_dhw_kWh=3_000.0, annual_electricity_kWh=3_500.0,
         building_type="EFH", number_people_household=2, year=2023, climate_zone="99"),

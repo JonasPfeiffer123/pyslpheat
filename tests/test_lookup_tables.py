@@ -4,7 +4,6 @@ the pandas merges and row filters they replace.
 """
 
 import glob
-import logging
 import os
 
 import numpy as np
@@ -111,14 +110,12 @@ def test_daily_factors_match_factor_table():
         assert factors[tag] == expected
 
 
-def test_unknown_climate_zone_warns_once_per_day(caplog):
-    holidays = np.array([], dtype="datetime64[D]")
-    with caplog.at_level(logging.WARNING, logger="pyslpheat.vdi4655"):
-        vdi4655.calculate(15_000.0, 3_000.0, 3_500.0, "EFH", 2, 2023, "99",
-                          pyslpheat.TRY_BAUTZEN_2015, holidays)
-    messages = [r.getMessage() for r in caplog.records if "No factors found" in r.getMessage()]
-    assert len(messages) == 365
-    assert messages[0].startswith("No factors found for profile day EFH99W")
+@pytest.mark.parametrize("zone", ["99", "0", "16", "", 16])
+def test_unknown_climate_zone_raises(zone):
+    # Up to 0.7.0 only a warning was logged and flat default factors were used
+    with pytest.raises(ValueError, match="climate zones are 1 to 15"):
+        vdi4655.calculate(15_000.0, 3_000.0, 3_500.0, "EFH", 2, 2023, zone,
+                          pyslpheat.TRY_BAUTZEN_2015, None)
 
 
 def test_profile_files_list_every_interval_once():

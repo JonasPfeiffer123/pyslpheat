@@ -580,6 +580,10 @@ def calculate(annual_heat_kWh: Optional[float],
        The temperature distribution over the year changes; the annual total and
        design-day peak are both met exactly.
 
+    In 2 and 3, *peak_design_kW* is also met with ``dhw_share`` and ``heating_exponent``:
+    in 2 the DHW demand is added to the heating demand that follows from the design load,
+    in 3 heating gets the share ``1 - dhw_share`` of the annual demand.
+
     :param annual_heat_kWh: Annual heat demand [kWh/a], or None when using design-load
         scaling only
     :type annual_heat_kWh: Optional[float]
@@ -683,7 +687,11 @@ def calculate(annual_heat_kWh: Optional[float],
     # SigLinDe: h_total = sigmoid + D + max(mH*T+bH, mW*T+bW)
     # DHW component:     h_dhw  = D + mW*T + bW  (warm water baseline)
     # Heating component: sigmoid + max(lin_H, lin_W) - lin_W
-    h_T_sigmoid = h_A / (1 + (h_B / (daily_alloc_temp - 40)) ** h_C)
+    with np.errstate(invalid="ignore"):  # reported below
+        h_T_sigmoid = h_A / (1 + (h_B / (daily_alloc_temp - 40)) ** h_C)
+    if not np.isfinite(h_T_sigmoid).all():
+        raise ValueError(f"Profile '{profile_type + subtype}' has no valid daily factor for some "
+                         "days; check its coefficients and the temperatures of the TRY file")
     h_T_dhw     = h_D + lin_W
     h_T_heating = h_T_sigmoid + np.maximum(lin_H, lin_W) - lin_W
 
@@ -724,6 +732,23 @@ def calculate(annual_heat_kWh: Optional[float],
 
     sum_h_dhw_F = np.sum(h_T_dhw * F_D)
 
+    # Prescribed DHW share, None if not given or invalid
+    share = None
+    if dhw_share is not None and not math.isnan(dhw_share):
+        if not 0 <= dhw_share <= 1:
+            _log.warning("Invalid DHW share %s — using the share of the profile", dhw_share)
+        elif dhw_share > 0 and sum_h_dhw_F <= 0:
+            _log.warning("Profile %s has no DHW demand — dhw_share is ignored", profile_type + subtype)
+        else:
+            share = dhw_share
+
+    if (peak_design_kW is None) != (design_temperature is None):
+        _log.warning("Design-load scaling needs both peak_design_kW and design_temperature — "
+                     "scaling by annual energy only")
+
+    # DHW is scaled by KW as well unless a design load and a DHW share are both given
+    KW_dhw = None
+
     if have_design:
         # h_T_heating evaluated at design temperature (scalar, β=1)
         _lin_H_des = (mH * design_temperature + bH) if mH != 0 or bH != 0 else 0.0
@@ -738,17 +763,38 @@ def calculate(annual_heat_kWh: Optional[float],
                 "check profile coefficients or heating_limit_temp setting."
             )
         design_day_energy = peak_design_kW * 24.0
+        if share == 1:
+            raise ValueError("dhw_share=1 leaves no space heating to meet peak_design_kW")
+
+        def _daily_shape(shaped: np.ndarray) -> np.ndarray:
+            # Daily heating shape including the heating exponent
+            daily = shaped * F_D
+            return daily if heating_exponent == 1.0 else np.maximum(daily, 0.0) ** heating_exponent
+
+        def _design_shape(beta: float) -> float:
+            # The same shape on a day at design temperature with weekday factor 1
+            value = _h_heat_des ** beta
+            return value if heating_exponent == 1.0 else value ** heating_exponent
 
         if have_jwb:
             # Mode C – bisection on β
             # Keep zeros as zero; guard positive values against underflow in h^β
             h0 = np.where(h_T_heating > 0, np.maximum(h_T_heating, 1e-15), 0.0)
 
+            def _heating_sum(shaped: np.ndarray) -> float:
+                if heating_exponent == 1.0:
+                    return float(np.dot(shaped, F_D))
+                return float(_daily_shape(shaped).sum())
+
+            def _scale(S: float) -> float:
+                # With a prescribed DHW share, heating gets exactly the rest of the energy
+                if share is not None:
+                    return annual_heat_kWh * (1 - share) / S if S > 0 else 0.0
+                return annual_heat_kWh / (S + sum_h_dhw_F) if (S + sum_h_dhw_F) > 0 else 0.0
+
             def _peak_residual(beta: float) -> float:
                 shaped = np.where(h0 > 0, h0 ** beta, 0.0)
-                S = float(np.dot(shaped, F_D))
-                KW = annual_heat_kWh / (S + sum_h_dhw_F) if (S + sum_h_dhw_F) > 0 else 0.0
-                return KW * (_h_heat_des ** beta) - design_day_energy
+                return _scale(_heating_sum(shaped)) * _design_shape(beta) - design_day_energy
 
             b_lo, b_hi = 0.001, 50.0
             r_lo = _peak_residual(b_lo)
@@ -774,16 +820,27 @@ def calculate(annual_heat_kWh: Optional[float],
                     r_lo = r_mid
             beta_solved = (b_lo + b_hi) / 2.0
             shaped = np.where(h0 > 0, h0 ** beta_solved, 0.0)
-            sum_h_heat_shaped_F = float(np.dot(shaped, F_D))
-            KW_kWh = annual_heat_kWh / (sum_h_heat_shaped_F + sum_h_dhw_F)
+            KW_kWh = _scale(_heating_sum(shaped))
             h_T_heating = shaped
+            if share is not None and sum_h_dhw_F > 0:
+                KW_dhw = annual_heat_kWh * share / sum_h_dhw_F
             _log.info("Mode C: β=%.4f  KW=%.4f  design-day avg heating = %.2f kW",
-                      beta_solved, KW_kWh, KW_kWh * (_h_heat_des ** beta_solved) / 24)
+                      beta_solved, KW_kWh, KW_kWh * _design_shape(beta_solved) / 24)
         else:
             # Mode B – KW set directly, AHD derived
-            sum_h_heat_F_orig = np.sum(h_T_heating * F_D)
-            KW_kWh  = design_day_energy / _h_heat_des
-            annual_heat_kWh = KW_kWh * (sum_h_heat_F_orig + sum_h_dhw_F)
+            sum_h_heat_F_orig = np.sum(_daily_shape(h_T_heating))
+            KW_kWh  = design_day_energy / _design_shape(1.0)
+            if share is None and heating_exponent == 1.0:
+                annual_heat_kWh = KW_kWh * (sum_h_heat_F_orig + sum_h_dhw_F)
+            else:
+                # Heating follows from the design load; DHW from the share or, without
+                # one, from the profile (independent of the heating exponent)
+                heating_kWh = KW_kWh * sum_h_heat_F_orig
+                if share is None:
+                    KW_dhw = design_day_energy / _h_heat_des
+                elif sum_h_dhw_F > 0:
+                    KW_dhw = heating_kWh * share / (1 - share) / sum_h_dhw_F
+                annual_heat_kWh = heating_kWh + (KW_dhw or 0.0) * sum_h_dhw_F
             _log.info("Mode B: KW=%.4f  → annual_heat_kWh=%.0f kWh/a  (h_heat@%.1f°C=%.4f)",
                       KW_kWh, annual_heat_kWh, design_temperature, _h_heat_des)
     else:
@@ -792,13 +849,18 @@ def calculate(annual_heat_kWh: Optional[float],
         KW_kWh = annual_heat_kWh / (sum_h_heat_F_orig + sum_h_dhw_F) if (sum_h_heat_F_orig + sum_h_dhw_F) != 0 else 0
 
     # Daily demands - proportional split, sum = annual_heat_kWh exactly
-    daily_heat_demand_heating = h_T_heating * F_D * KW_kWh
-    daily_heat_demand_dhw     = h_T_dhw * F_D * KW_kWh
+    if have_design and heating_exponent != 1.0:
+        daily_heat_demand_heating = _daily_shape(h_T_heating) * KW_kWh
+    else:
+        daily_heat_demand_heating = h_T_heating * F_D * KW_kWh
+    daily_heat_demand_dhw     = h_T_dhw * F_D * (KW_kWh if KW_dhw is None else KW_dhw)
 
     # Heating shape exponent: power-law reshaping of the daily heating distribution
     # exponent > 1  →  higher peaks and longer near-zero periods (same annual total)
     # exponent < 1  →  flatter profile
-    if heating_exponent != 1.0:
+    # With a design load the exponent is already part of the shape above, so that the
+    # design-day power is met
+    if heating_exponent != 1.0 and not have_design:
         h_sum = daily_heat_demand_heating.sum()
         if h_sum > 0:
             shaped = np.maximum(daily_heat_demand_heating, 0.0) ** heating_exponent
@@ -881,18 +943,15 @@ def calculate(annual_heat_kWh: Optional[float],
         (np.sum(hourly_heat_demand_heating_normed) + np.sum(hourly_heat_demand_dhw_normed))
     )
 
-    if dhw_share is not None and not math.isnan(dhw_share):
-        if 0 <= dhw_share <= 1:
-            dhw_correction_factor     = dhw_share / initial_dhw_share if initial_dhw_share > 0 else 1
-            heating_correction_factor = (1 - dhw_share) / (1 - initial_dhw_share) if initial_dhw_share < 1 else 1
-            hourly_heat_demand_dhw_normed     *= dhw_correction_factor
-            hourly_heat_demand_heating_normed *= heating_correction_factor
-            total_demand = hourly_heat_demand_heating_normed + hourly_heat_demand_dhw_normed
-            scale_factor = annual_heat_kWh / np.sum(total_demand) if np.sum(total_demand) > 0 else 1
-            hourly_heat_demand_heating_normed *= scale_factor
-            hourly_heat_demand_dhw_normed     *= scale_factor
-        else:
-            _log.warning("Invalid DHW share %s — using calculated value %.3f", dhw_share, initial_dhw_share)
+    if share is not None:
+        dhw_correction_factor     = share / initial_dhw_share if initial_dhw_share > 0 else 1
+        heating_correction_factor = (1 - share) / (1 - initial_dhw_share) if initial_dhw_share < 1 else 1
+        hourly_heat_demand_dhw_normed     *= dhw_correction_factor
+        hourly_heat_demand_heating_normed *= heating_correction_factor
+        total_demand = hourly_heat_demand_heating_normed + hourly_heat_demand_dhw_normed
+        scale_factor = annual_heat_kWh / np.sum(total_demand) if np.sum(total_demand) > 0 else 1
+        hourly_heat_demand_heating_normed *= scale_factor
+        hourly_heat_demand_dhw_normed     *= scale_factor
 
     # Build DataFrame with DatetimeIndex
     # pandas stores datetime64[h] as datetime64[s]; converting with numpy first
