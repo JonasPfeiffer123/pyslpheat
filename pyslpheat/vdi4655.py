@@ -9,8 +9,12 @@ References
 ----------
 VDI 4655 (July 2021):
     *Referenzlastprofile von Wohngebäuden für Strom, Heizung und Trinkwarmwasser sowie Referenzerzeugungsprofile für Fotovoltaikanlagen* Verein Deutscher Ingenieure.
-    Day-type profiles in ``data/vdi4655/load_profiles/``;
-    daily energy factors in ``data/vdi4655/Faktoren.csv``.
+    Day-type classification, daily energy equations and scope.
+
+VDI 4655 (May 2008):
+    Data: day-type profiles in ``data/vdi4655/load_profiles/`` and daily energy
+    factors in ``data/vdi4655/Faktoren.csv``. The edition of 2021 has other
+    factors and profiles, which are not included.
 
 DWD / BBSR (July 2017):
     Handbuch - Ortsgenaue Testreferenzjahre von Deutschland für mittlere, extreme und zukünftige Witterungsverhältnisse
@@ -167,7 +171,7 @@ def calculate_daily_averages(temperature: np.ndarray, cloud_cover: np.ndarray) -
     :raises IndexError: If reshaping fails
     
     .. note::
-        Seasons: W (<5°C), Ü (5-15°C), S (>15°C). Cloud: H (<4 oktas), B (≥4 oktas), X (summer).
+        Seasons: W (<5°C), Ü (5-15°C), S (>15°C). Cloud: H (<5 oktas), B (≥5 oktas), X (summer).
     """
     num_hours = temperature.size
     num_days = num_hours // 24
@@ -338,6 +342,46 @@ def _daily_factors() -> Dict[str, Tuple[float, float, float]]:
         factors.setdefault(tag, (heating, electricity, hot_water))
     return factors
 
+# Scope of VDI 4655:2021, section 1: occupants of an EFH, dwelling units of an MFH
+_MAX_UNITS = {"EFH": 6, "MFH": 25}
+
+def _holiday_dates(holidays) -> np.ndarray:
+    """
+    Convert holidays to an array of days.
+
+    ``np.isin`` finds no match in a set or among strings, so without this
+    conversion such holidays would be ignored.
+
+    :param holidays: Dates as ``datetime64``, ``date``, ``datetime``, ``Timestamp``
+        or ISO strings, in any iterable, or a single one of them; None for no holidays
+    :return: Array of dtype ``datetime64[D]``
+    :rtype: np.ndarray
+    :raises ValueError: If a value is not a date
+    """
+    if holidays is None:
+        return np.array([], dtype="datetime64[D]")
+    if isinstance(holidays, str) or not np.iterable(holidays):
+        holidays = [holidays]
+    try:
+        return np.array([np.datetime64(day, "D") for day in holidays], dtype="datetime64[D]")
+    except (TypeError, ValueError) as e:
+        raise ValueError(f"holidays must be dates (YYYY-MM-DD): {e}") from e
+
+def _daily_from_factors(name: str, annual_kWh: float, units: int, factors: np.ndarray,
+                        days_per_year: int) -> np.ndarray:
+    """
+    Daily demand Q_a * (1/365 + N * F_TT) of electricity or DHW.
+
+    :raises ValueError: If a day gets a negative demand, i.e. N is far beyond the
+        scope of VDI 4655
+    """
+    daily = annual_kWh * ((1/days_per_year) + (units * factors))
+    if (daily < 0).any():
+        raise ValueError(f"number_people_household={units} gives a negative daily {name} demand; "
+                         f"VDI 4655 covers up to {_MAX_UNITS['EFH']} occupants (EFH) "
+                         f"and {_MAX_UNITS['MFH']} dwelling units (MFH)")
+    return daily
+
 def calculation_load_profile(TRY: str,
                            building_type: str, 
                            number_people_household: int, 
@@ -355,7 +399,8 @@ def calculation_load_profile(TRY: str,
     :type TRY: str
     :param building_type: VDI 4655 type (EFH, MFH)
     :type building_type: str
-    :param number_people_household: Number of occupants
+    :param number_people_household: Number of occupants (EFH, up to 6) or dwelling
+        units (MFH, up to 25)
     :type number_people_household: int
     :param annual_electricity_kWh: Annual electricity [kWh/a]
     :type annual_electricity_kWh: float
@@ -363,8 +408,9 @@ def calculation_load_profile(TRY: str,
     :type annual_heating_kWh: float
     :param annual_dhw_kWh: Annual DHW [kWh/a]
     :type annual_dhw_kWh: float
-    :param holidays: Holiday dates array
-    :type holidays: np.ndarray
+    :param holidays: Public holidays, treated as Sundays: any iterable of dates
+        (``datetime64``, ``date``, ISO strings), e.g. ``bdew.compute_holidays(year)``
+    :type holidays: Iterable
     :param climate_zone: German climate zone 1-15 (default "9")
     :type climate_zone: str
     :param year: Target year (default 2019)
@@ -395,29 +441,31 @@ def calculation_load_profile(TRY: str,
     season = np.where(daily_avg_temperature < 5, "W",
                      np.where((daily_avg_temperature >= 5) & (daily_avg_temperature <= 15), "Ü", "S"))
     
-    # Day type classification (workday vs weekend/holiday)
-    # Known issue (README): Saturdays (6) and holidays get the Sunday/holiday type "S",
-    # Sundays the working-day type "W". Kept as in 0.6.0 until the VDI 4655 day types
-    # are checked against the standard
-    day_type = np.where((weekdays == 6) | np.isin(days_of_year, holidays), "S", "W")
+    # Day type classification (VDI 4655, section 2): Sundays (7) and public holidays are
+    # "S", all other days including Saturdays are working days "W"
+    holiday_dates = _holiday_dates(holidays)
+    is_holiday = np.isin(days_of_year, holiday_dates)
+    if len(holiday_dates) and not is_holiday.any():
+        _log.warning("None of the %d holidays is in the year %d", len(holiday_dates), year)
+    day_type = np.where((weekdays == 7) | is_holiday, "S", "W")
     
-    # Cloud cover classification (only for non-summer days)
+    # Cloud cover classification (only for non-summer days): "B" from a daily mean of
+    # 5/8 (VDI 4655, section 2)
     cloud_classification = np.where(season == "S", "X", 
-                                  np.where((daily_avg_degree_of_coverage >= 0) & (daily_avg_degree_of_coverage < 4), "H", "B"))
+                                  np.where((daily_avg_degree_of_coverage >= 0) & (daily_avg_degree_of_coverage < 5), "H", "B"))
     
     # Combine classifications into day-type codes
     type_day = np.char.add(np.char.add(season, day_type), cloud_classification)
-    profile_day = np.char.add((building_type + climate_zone), type_day)
+    profile_day = np.char.add(f"{building_type}{climate_zone}", type_day)
 
     # Extract scaling factors for each day: look up each distinct profile day
     # once (a year has at most ten) and expand to all days
     tags, day_index = np.unique(profile_day, return_inverse=True)
     missing = [tag for tag in tags if tag not in factors]
     if missing:
-        for tag in profile_day[np.isin(profile_day, missing)]:
-            _log.warning("No factors found for profile day %s — using defaults", tag)
-    tag_factors = np.array(
-        [factors.get(tag, (1.0, 0.0, 0.0)) for tag in tags], dtype=float).reshape(-1, 3)
+        raise ValueError(f"No VDI 4655 factors for building type {building_type!r} in climate "
+                         f"zone {climate_zone!r}; climate zones are 1 to 15")
+    tag_factors = np.array([factors[tag] for tag in tags], dtype=float).reshape(-1, 3)
     f_heating_tt = tag_factors[day_index, 0]
     f_el_tt = tag_factors[day_index, 1]
     f_hotwater_tt = tag_factors[day_index, 2]
@@ -425,9 +473,17 @@ def calculation_load_profile(TRY: str,
     # Calculate daily energy consumption using VDI 4655 formulas; the standard's
     # 1/365 is the share of one day, i.e. 1/366 in a leap year
     days_per_year = len(days_of_year)
-    daily_electricity = annual_electricity_kWh * ((1/days_per_year) + (number_people_household * f_el_tt))
+    if number_people_household > _MAX_UNITS.get(building_type, np.inf):
+        _log.warning("number_people_household=%s is outside the scope of VDI 4655 (%s: up to %d)",
+                     number_people_household, building_type, _MAX_UNITS[building_type])
+    # VDI 4655, section 6.3: where the factor of SWX would make the DHW demand negative, it is 0
+    negative_swx = (type_day == "SWX") & (1/days_per_year + number_people_household * f_hotwater_tt < 0)
+    f_hotwater_tt = np.where(negative_swx, 0.0, f_hotwater_tt)
+    daily_electricity = _daily_from_factors(
+        "electricity", annual_electricity_kWh, number_people_household, f_el_tt, days_per_year)
     daily_heating = annual_heating_kWh * f_heating_tt
-    daily_hot_water = annual_dhw_kWh * ((1/days_per_year) + (number_people_household * f_hotwater_tt))
+    daily_hot_water = _daily_from_factors(
+        "DHW", annual_dhw_kWh, number_people_household, f_hotwater_tt, days_per_year)
 
     # Generate standardized quarter-hourly profiles
     quarter_hourly_intervals, electricity_profile, heating_profile, hot_water_profile = \
@@ -471,7 +527,8 @@ def calculate(annual_heating_kWh: float,
     :type annual_electricity_kWh: float
     :param building_type: VDI 4655 type (EFH, MFH)
     :type building_type: str
-    :param number_people_household: Number of occupants
+    :param number_people_household: Number of occupants (EFH, up to 6) or dwelling
+        units (MFH, up to 25)
     :type number_people_household: int
     :param year: Target year
     :type year: int
@@ -480,8 +537,9 @@ def calculate(annual_heating_kWh: float,
     :param TRY: Path to Test Reference Year weather data with 8760 hourly
         values; for a leap year 8784, or 8760 and 29 February repeats 28 February
     :type TRY: str
-    :param holidays: Holiday dates array
-    :type holidays: np.ndarray
+    :param holidays: Public holidays, treated as Sundays: any iterable of dates
+        (``datetime64``, ``date``, ISO strings), e.g. ``bdew.compute_holidays(year)``
+    :type holidays: Iterable
     :param resolution: Time step of the result: ``"15min"`` (default) as defined
         by VDI 4655, or ``"1h"``, where the four quarter-hours of each hour are
         added up. Hourly results have the same time steps as ``bdew.calculate()``

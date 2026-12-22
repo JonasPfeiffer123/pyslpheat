@@ -91,7 +91,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.7.0: the GKO Sunday hourly factors are those of BGW P 2006/8, Anhang III (they held the Monday ones), which also changes the holidays; BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "after 0.7.0: truncated GKO hourly factors corrected"
     },
     "bdew_HEF03_2021": {
       "status": "ok",
@@ -175,7 +175,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.7.0: the GKO Sunday hourly factors are those of BGW P 2006/8, Anhang III (they held the Monday ones), which also changes the holidays; BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "after 0.7.0: truncated GKO hourly factors corrected"
     },
     "bdew_GMF03_2023": {
       "status": "ok",
@@ -455,7 +455,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.7.0: the GKO Sunday hourly factors are those of BGW P 2006/8, Anhang III (they held the Monday ones), which also changes the holidays; BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "after 0.7.0: truncated GKO hourly factors corrected"
     },
     "bdew_GKO03_2023_mode_c": {
       "status": "ok",
@@ -483,7 +483,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.7.0: the GKO Sunday hourly factors are those of BGW P 2006/8, Anhang III (they held the Monday ones), which also changes the holidays; BDEW holidays take the Sunday weekday factor and hourly factors (Leitfaden Anlage 3, Tabelle 24) instead of the Saturday ones. Recorded before for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "after 0.7.0: truncated GKO hourly factors corrected"
     },
     "bdew_HEF33_2023_mode_c_limit_share": {
       "status": "ok",
@@ -511,7 +511,7 @@
           "key": "bdew_GBD03_2023::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.4: the interpolated hourly factors of each day are scaled to 100 %, so every day keeps its daily demand. Recorded before for 0.4.3: hourly factors interpolated with the correct sign; hours below -17.5 °C and at or above 27.5 °C take the factors of the outer temperature classes."
+      "note": "after 0.7.0: peak_design_kW is met together with dhw_share"
     },
     "bdew_HMF03_2023_stochastic": {
       "status": "ok",
@@ -775,7 +775,8 @@
         "temperature_C": {
           "key": "vdi_EFH_2023_holidays::temperature_C"
         }
-      }
+      },
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_MFH_2023_holidays": {
       "status": "ok",
@@ -805,7 +806,8 @@
         "temperature_C": {
           "key": "vdi_EFH_2023_holidays::temperature_C"
         }
-      }
+      },
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_EFH_2023_no_holidays": {
       "status": "ok",
@@ -835,7 +837,8 @@
         "temperature_C": {
           "key": "vdi_EFH_2023_holidays::temperature_C"
         }
-      }
+      },
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_MFH_2021_holidays": {
       "status": "ok",
@@ -865,7 +868,8 @@
         "temperature_C": {
           "key": "vdi_EFH_2023_holidays::temperature_C"
         }
-      }
+      },
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_EFH_2023_zone3": {
       "status": "ok",
@@ -895,7 +899,8 @@
         "temperature_C": {
           "key": "vdi_EFH_2023_holidays::temperature_C"
         }
-      }
+      },
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_MFH_2023_try2045_summer": {
       "status": "ok",
@@ -925,37 +930,14 @@
         "temperature_C": {
           "key": "vdi_MFH_2023_try2045_summer::temperature_C"
         }
-      }
+      },
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_EFH_2023_unknown_zone": {
-      "status": "ok",
-      "index": {
-        "dtype": "datetime64[ns]",
-        "start": "2023-01-01T00:00:00",
-        "step_seconds": 900,
-        "periods": 35040,
-        "freq": "15min"
-      },
-      "columns": {
-        "Q_heat_kWh": {
-          "key": "vdi_EFH_2023_unknown_zone::Q_heat_kWh"
-        },
-        "Q_dhw_kWh": {
-          "key": "vdi_EFH_2023_unknown_zone::Q_dhw_kWh"
-        },
-        "Q_total_kWh": {
-          "sum_of": [
-            "Q_heat_kWh",
-            "Q_dhw_kWh"
-          ]
-        },
-        "Q_electricity_kWh": {
-          "key": "vdi_EFH_2023_unknown_zone::Q_electricity_kWh"
-        },
-        "temperature_C": {
-          "key": "vdi_EFH_2023_holidays::temperature_C"
-        }
-      }
+      "status": "error",
+      "type": "ValueError",
+      "message": "No VDI 4655 factors for building type 'EFH' in climate zone '99'; climate zones are 1 to 15",
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_EFH_2024_try8760": {
       "status": "ok",
@@ -968,7 +950,7 @@
       },
       "columns": {
         "Q_heat_kWh": {
-          "key": "vdi_EFH_2024_leap_holidays::Q_heat_kWh"
+          "key": "vdi_EFH_2024_try8760::Q_heat_kWh"
         },
         "Q_dhw_kWh": {
           "key": "vdi_EFH_2024_try8760::Q_dhw_kWh"
@@ -983,10 +965,10 @@
           "key": "vdi_EFH_2024_try8760::Q_electricity_kWh"
         },
         "temperature_C": {
-          "key": "vdi_EFH_2024_leap_holidays::temperature_C"
+          "key": "vdi_EFH_2024_try8760::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.2: leap years accept 8760-hour weather files (29 February repeats 28 February); the case raised ValueError before."
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_EFH_2024_leap_holidays": {
       "status": "ok",
@@ -999,7 +981,7 @@
       },
       "columns": {
         "Q_heat_kWh": {
-          "key": "vdi_EFH_2024_leap_holidays::Q_heat_kWh"
+          "key": "vdi_EFH_2024_try8760::Q_heat_kWh"
         },
         "Q_dhw_kWh": {
           "key": "vdi_EFH_2024_try8760::Q_dhw_kWh"
@@ -1014,10 +996,10 @@
           "key": "vdi_EFH_2024_try8760::Q_electricity_kWh"
         },
         "temperature_C": {
-          "key": "vdi_EFH_2024_leap_holidays::temperature_C"
+          "key": "vdi_EFH_2024_try8760::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.2: the VDI 4655 day share 1/365 is 1/366 in leap years (electricity and DHW change by up to 0.1 % per interval)."
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_MFH_2024_leap_no_holidays": {
       "status": "ok",
@@ -1045,10 +1027,10 @@
           "key": "vdi_MFH_2024_leap_no_holidays::Q_electricity_kWh"
         },
         "temperature_C": {
-          "key": "vdi_EFH_2024_leap_holidays::temperature_C"
+          "key": "vdi_EFH_2024_try8760::temperature_C"
         }
       },
-      "note": "Re-recorded for 0.4.2: the VDI 4655 day share 1/365 is 1/366 in leap years (electricity and DHW change by up to 0.1 % per interval)."
+      "note": "after 0.7.0: VDI 4655 type days (Sunday, 5/8 cloud cover) and data corrected, unknown zone raises"
     },
     "vdi_invalid_building_type": {
       "status": "error",

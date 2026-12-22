@@ -6,7 +6,7 @@ Calculates 15-minute heat and electricity demand profiles for residential
 buildings using the VDI 4655 day-type methodology, then saves results to CSV
 and produces four comparison figures.
 
-Method (VDI 4655, May 2008):
+Method (VDI 4655; type days of July 2021, data of May 2008):
   - Day-type classification per day: season (W/Ü/S) × weekday type (W/S)
     × cloud cover (H/B/X) from the DWD TRY weather dataset.
   - Daily energy scaling factors (F_heiz,TT / F_TWW,TT / F_el,TT) from

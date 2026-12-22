@@ -91,7 +91,9 @@ def test_matches_golden(name, expected_columns, results):
     assert list(result.columns) == list(columns)
 
     index = expected_index(expected["index"])
-    assert result.index.values.dtype == index.dtype
+    # pandas 3 stores the index in microseconds instead of nanoseconds; the points in
+    # time compared next are the same
+    assert result.index.values.dtype.kind == index.dtype.kind == "M"
     assert np.array_equal(result.index.values, index)
     assert result.index.freqstr == expected["index"]["freq"]
 

@@ -2,6 +2,66 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] — 2026-12-22
+
+### Fixed
+- BDEW: `GHA05` returned 0 kWh for the whole year. Its coefficient `B` had lost
+  the minus sign; it is −39.280256 (BGW P 2006/8, Anhang II). Coefficients that
+  give no valid daily factor now raise a `ValueError`
+- BDEW: `peak_design_kW` (modes B and C) is also met together with `dhw_share` and
+  `heating_exponent`. Both moved the power on the design day before, e.g. by
+  −14 to −17 % with `dhw_share=0.25` and HMF03. In mode B the DHW demand is now
+  added to the heating demand that follows from the design load
+- BDEW: eleven hourly factors of `GKO` and `GHA` had lost their last digit (e.g.
+  2.8 instead of 2.85). Loads change by less than 1 % of the peak
+- VDI 4655: Sundays and public holidays get the type days `S`, Saturdays `W`
+  (VDI 4655:2021, section 2). Saturdays were `S` and Sundays `W`
+- VDI 4655: days are cloudy (`B`) from a mean cloud cover of 5/8, not 4/8
+  (section 2)
+- VDI 4655: seven transcription errors in `Faktoren.csv`: lost minus signs in
+  `EFH1SWX`, `EFH3SWX` (DHW) and `EFH3ÜWB` (DHW and electricity), swapped or lost
+  digits in `EFH2WWB`, `MFH4WSH` and `MFH3ÜSH`. They now agree with oemof-demand
+  and lpagg, which use the same edition
+- VDI 4655: the heating profile `EFHÜSH` had been summed up one minute late
+- VDI 4655: holidays given as strings or as a set, such as the result of
+  `bdew.compute_holidays()`, were ignored without a message
+- VDI 4655: the DHW factor of `SWX` is 0 where it would make the demand negative
+  (section 6.3)
+- GUI: the modes with a design load ask for missing or invalid values instead of
+  ignoring them; the field for the number of people is labelled "Wohneinheiten"
+  for MFH and limited to the scope of VDI 4655 (6 occupants, 25 units)
+
+Effect on VDI 4655, 15 MWh/a heating and 3 MWh/a DHW, 2023, TRY2015 Bautzen;
+annual totals are unchanged:
+
+| Building, climate zone | Annual hourly peak | Daily heat demand | Days changed by more than 1 % |
+|---|---|---|---|
+| EFH, 3 occupants, zone 9 | +0.3 % | −33 to +50 % | 286 |
+| EFH, 3 occupants, zone 1 | +8.9 % | −38 to +25 % | 351 |
+| EFH, 3 occupants, zone 3 | +12.1 % | −29 to +23 % | 285 |
+| MFH, 10 units, zone 9 | −0.4 % | −17 to +32 % | 111 |
+
+### Changed
+- VDI 4655: an unknown climate zone raises a `ValueError` instead of continuing
+  with flat default factors; the zone may also be an `int`
+- VDI 4655: numbers of occupants or units outside the scope log a warning, and
+  a `ValueError` is raised if a day would still get a negative demand
+- BDEW: `peak_design_kW` without `design_temperature` (or the reverse) and a
+  `dhw_share` for profiles without DHW demand log a warning
+
+### Documentation
+- The VDI 4655 data are those of the edition of May 2008, not of July 2021
+- README: the VDI 4655 weekday issue is fixed; new known issues about the edition
+  of the data and a possible 15-minute offset of the MFH profiles
+- Corrected the typical DHW shares of the BDEW profiles
+
+### Tests
+- New tests of all 91 BDEW profiles, of the design load with `dhw_share` and
+  `heating_exponent`, of the VDI 4655 type days and inputs, and of the GUI
+- Golden master: the GKO, VDI 4655 and one HEF33 case are re-recorded; the tests
+  also pass with pandas 3
+- GitHub Actions run the tests with Python 3.9 to 3.13
+
 ## [0.7.0] — 2026-12-01
 
 ### Fixed
