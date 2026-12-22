@@ -89,6 +89,12 @@ VDI_BUILDING_TYPES = {
     "MFH – Mehrfamilienhaus": "MFH",
 }
 
+# Bezeichnung und Höchstzahl nach Geltungsbereich der VDI 4655:2021, Abschnitt 1
+VDI_UNITS = {
+    "EFH": ("Personen im Haushalt:", 6),
+    "MFH": ("Wohneinheiten:", 25),
+}
+
 VDI_RESOLUTIONS = {
     "15 Minuten (VDI 4655)": "15min",
     "1 Stunde (wie BDEW)": "1h",
@@ -176,6 +182,10 @@ class OptionalLineEdit(QLineEdit):
             return float(text)
         except ValueError:
             return None
+
+    def is_invalid(self) -> bool:
+        """True, wenn Text eingegeben wurde, der keine Zahl ist."""
+        return bool(self.text().strip()) and self.get_value() is None
 
 
 # ── Plot-Widget ──────────────────────────────────────────────────────────────
@@ -469,6 +479,27 @@ class BDEWTab(QWidget):
         self.peak_kw_edit.setEnabled(design)
         self.design_temp_edit.setEnabled(design)
 
+    def _input_error(self):
+        """Meldung zu fehlenden oder ungültigen Eingaben, sonst None."""
+        design = self.rb_design.isChecked() or self.rb_both.isChecked()
+        fields = [("TWW-Anteil", self.dhw_share_edit),
+                  ("Heizgrenztemperatur", self.heating_limit_edit)]
+        design_fields = [("Auslegungsleistung", self.peak_kw_edit),
+                         ("Auslegungstemperatur", self.design_temp_edit)]
+        if design:
+            fields += design_fields
+        for name, edit in fields:
+            if edit.is_invalid():
+                return f"{name}: '{edit.text()}' ist keine Zahl."
+        if design:
+            for name, edit in design_fields:
+                if edit.get_value() is None:
+                    return f"{name} fehlt. Der gewählte Skalierungsmodus benötigt sie."
+        share = self.dhw_share_edit.get_value()
+        if share is not None and not 0 <= share <= 1:
+            return "TWW-Anteil muss zwischen 0 und 1 liegen."
+        return None
+
     def _build_params(self):
         profile_type = BDEW_PROFILE_TYPES[self.profile_combo.currentText()]
         subtype = self.subtype_combo.currentData()
@@ -500,6 +531,11 @@ class BDEWTab(QWidget):
 
     def _run(self):
         if self._worker and self._worker.isRunning():
+            return
+        message = self._input_error()
+        if message:
+            self.status_lbl.setText(f"Eingabe prüfen: {message}")
+            QMessageBox.warning(self, "Eingabe prüfen", message)
             return
         self.run_btn.setEnabled(False)
         self.status_lbl.setText("Berechnung läuft …")
@@ -569,9 +605,11 @@ class VDI4655Tab(QWidget):
         form.addRow("Gebäudetyp:", self.building_combo)
 
         self.persons_spin = QSpinBox()
-        self.persons_spin.setRange(1, 20)
         self.persons_spin.setValue(3)
-        form.addRow("Personen im Haushalt:", self.persons_spin)
+        self.persons_lbl = QLabel()
+        form.addRow(self.persons_lbl, self.persons_spin)
+        self.building_combo.currentTextChanged.connect(self._refresh_units)
+        self._refresh_units()
 
         self.year_spin = QSpinBox()
         self.year_spin.setRange(2000, 2100)
@@ -675,6 +713,11 @@ class VDI4655Tab(QWidget):
         splitter.setSizes([400, 900])
 
         root.addWidget(splitter)
+
+    def _refresh_units(self):
+        label, maximum = VDI_UNITS[VDI_BUILDING_TYPES[self.building_combo.currentText()]]
+        self.persons_lbl.setText(label)
+        self.persons_spin.setRange(1, maximum)
 
     # ── Feiertage-Helfer ────────────────────────────────────────────────────
 
