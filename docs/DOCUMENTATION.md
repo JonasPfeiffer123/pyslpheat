@@ -235,10 +235,14 @@ df = bdew_calculate(..., dhw_share=0.25)
 
 Overrides the DHW fraction of the total annual heat demand.
 Without this parameter the split is taken directly from the BDEW sigmoid
-coefficients, which varies by profile type (typically 20–35 %).
+coefficients, which varies by profile type (TRY Bautzen 2015: 6–12 % for the
+sigmoid profiles of HEF and HMF, 16–21 % for `33` and `34`, 0–94 % for the
+commercial types).
 
 - `dhw_share=0.25` → DHW is forced to exactly 25 % of `annual_heat_kWh`.
 - Space heating is scaled correspondingly so the annual total is preserved.
+- With a design load (modes B and C) the design-day power is met as well.
+- Profiles without any DHW demand (`D` = 0, e.g. `GBH05`) ignore it with a warning.
 - Set to `None` (default) to use the BDEW-native split.
 
 ---
@@ -274,6 +278,8 @@ df = bdew_calculate(..., heating_exponent=1.5)
 
 Applies a **power-law reshaping** to the daily heating distribution after all
 other shaping steps.  Annual heating sum is always preserved by renormalization.
+With a design load (modes B and C) the design-day power is kept instead; in mode B
+the annual heating sum then depends on the exponent.
 
 ```
 daily_demand_shaped = daily_demand ^ exponent
@@ -312,7 +318,8 @@ Useful when:
 
 #### Scaling modes (`peak_design_kW` + `design_temperature`)
 
-The module supports three mutually compatible scaling modes:
+The module supports three scaling modes. `peak_design_kW` always refers to space
+heating and is also met together with `dhw_share` and `heating_exponent`.
 
 ##### Mode A – Annual energy only (default)
 
@@ -338,7 +345,8 @@ df = bdew_calculate(
 
 `KW` is set so that the **daily mean heating power at `design_temperature`**
 equals `peak_design_kW`. The annual energy is a **derived output** — read it
-from `df["Q_heat_kWh"].sum()`.
+from `df["Q_heat_kWh"].sum()`. With `dhw_share` the DHW demand is added to this
+heating demand.
 
 Use this when you know the installed boiler/heat pump size but not the annual
 consumption.
@@ -356,7 +364,9 @@ df = bdew_calculate(
 )
 ```
 
-Both constraints are satisfied simultaneously by finding the exponent `β` such
+With `dhw_share`, space heating gets the share `1 - dhw_share` of the annual energy
+and the annual condition applies to it. Both constraints are satisfied
+simultaneously by finding the exponent `β` such
 that the power-law shaped heating profile `h^β` meets:
 
 ```
@@ -453,8 +463,9 @@ between events.  Annual DHW energy is preserved by renormalisation.
 
 `vdi4655.calculate()` — also importable as `vdi4655_calculate` from the top-level package.
 
-Implements the **VDI 4655 (May 2008)** reference load profile method for
-residential buildings. Profiles are based on 10 discrete **day types**
+Implements the **VDI 4655** reference load profile method for residential buildings.
+The type days, equations and scope follow the edition of July 2021. The data
+(daily factors and profiles) are those of the edition of May 2008. Profiles are based on 10 discrete **day types**
 classified by season, weekday type, and cloud cover.
 
 ### Standard call
@@ -519,11 +530,11 @@ df = vdi4655_calculate(..., resolution="1h")
 | `annual_dhw_kWh` | float | Annual DHW demand [kWh/a] |
 | `annual_electricity_kWh` | float | Annual electricity demand [kWh/a] — required by the VDI 4655 day-type scaling, included in output |
 | `building_type` | `"EFH"`, `"MFH"` | Single-family, multi-family |
-| `number_people_household` | int | Number of occupants (EFH) or dwelling units (MFH) — scales the day-type energy factors |
+| `number_people_household` | int | Number of occupants (EFH, up to 6) or dwelling units (MFH, up to 25) — scales the day-type energy factors. Higher numbers are outside the scope of VDI 4655 and log a warning; a `ValueError` is raised if a day would get a negative demand |
 | `year` | int | Calculation year |
-| `climate_zone` | str `"1"`–`"15"` | DWD climate zone; zone 9 = central Germany |
+| `climate_zone` | `"1"`–`"15"` (str or int) | DWD climate zone; zone 9 = central Germany. Any other value raises a `ValueError` |
 | `TRY` | str | Path to DWD TRY `.dat` file (provides temperature and cloud cover) |
-| `holidays` | `np.ndarray[datetime64[D]]` | Public holiday dates → treated as Sundays in day-type classification |
+| `holidays` | iterable of dates | Public holidays → treated as Sundays in day-type classification. `datetime64`, `date`, `Timestamp` or ISO strings in a list, set or array, e.g. `bdew.compute_holidays(year)`; `None` for no holidays |
 | `resolution` | `"15min"` (default), `"1h"` | Time step of the result; `"1h"` adds up the quarter-hours of each hour (see [Hourly results](#hourly-results-resolution1h)) |
 
 ### Day-type classification
@@ -533,13 +544,17 @@ Each day is classified into one of 10 type codes by combining three criteria:
 | Criterion | Values | Condition |
 |---|---|---|
 | **Season** (Jahreszeit) | `W` (winter), `Ü` (transition), `S` (summer) | Daily mean temp: `< 5 °C` / `5–15 °C` / `> 15 °C` |
-| **Day type** | `W` (workday), `S` (weekend/holiday) | ISO weekday ≤ 5 and not a holiday |
-| **Cloud cover** | `H` (clear, < 4 oktas), `B` (overcast, ≥ 4 oktas), `X` (summer, n/a) | Daily mean cloud cover from TRY; always `X` in summer |
+| **Day type** | `W` (workday), `S` (Sunday/holiday) | `W`: Monday to Saturday unless a public holiday; `S`: Sundays and public holidays |
+| **Cloud cover** | `H` (clear, < 5 oktas), `B` (cloudy, ≥ 5 oktas), `X` (summer, n/a) | Daily mean cloud cover from TRY; always `X` in summer |
 
-Examples: `WWH` (winter workday, clear), `SWX` (summer workday), `ÜSB` (transition weekend, overcast).
+Examples: `WWH` (winter workday, clear), `SWX` (summer workday), `ÜSB` (transition Sunday, cloudy).
+
+The definitions are those of VDI 4655:2021, section 2. Up to 0.7.0 Saturdays were
+`S` and Sundays `W`, and days counted as cloudy from 4 oktas.
 
 Each day type has a **daily energy factor** (`F_heiz,TT`, `F_TWW,TT`, `F_el,TT`) from
-`Faktoren.csv` that scales the annual energy onto the specific day.
+`Faktoren.csv` that scales the annual energy onto the specific day. Where
+`F_TWW,SWX` would make the DHW demand negative it is set to 0 (section 6.3).
 The intraday shape comes from the 96-interval profile CSV files
 (`MFH<DayType>.csv` etc.).
 
@@ -728,7 +743,7 @@ stochastische Nachbearbeitung (Seed, σ-Werte, max. Peak-Verschiebung).
 ![VDI 4655 tab](img/pyslpheat_gui_VDI4655.jpg)
 
 Alle Parameter aus `vdi4655_calculate()` sind einstellbar: Gebäudetyp,
-Personenzahl, Jahr, Klimazone, Auflösung (15 Minuten oder 1 Stunde),
+Personenzahl (EFH) oder Wohneinheiten (MFH), Jahr, Klimazone, Auflösung (15 Minuten oder 1 Stunde),
 Jahresenergien für Raumwärme, TWW und Strom.
 Feiertage können manuell eingegeben oder per Knopfdruck als gesetzliche
 deutsche Feiertage für das gewählte Jahr automatisch befüllt werden.
@@ -775,9 +790,13 @@ commercial categories, one table per weekday.
 
 **VDI 4655 (July 2021)**
 *Referenzlastprofile von Wohngebäuden für Strom, Heizung und Trinkwarmwasser sowie Referenzerzeugungsprofile für Fotovoltaikanlagen*
-Defines the day-type classification (season × weekday × cloud cover),
-daily energy factors `F_heiz,TT`, `F_TWW,TT`, `F_el,TT`, and the
-quarter-hourly intraday load profiles.
+Defines the day-type classification (season × weekday × cloud cover), the daily
+energy equations and the scope (EFH up to 6 occupants, MFH up to 25 units).
+
+**VDI 4655 (May 2008)**
+*Referenzlastprofile von Ein- und Mehrfamilienhäusern für den Einsatz von KWK-Anlagen*
+Daily energy factors `F_heiz,TT`, `F_TWW,TT`, `F_el,TT` and the quarter-hourly
+intraday load profiles, compared with the data in oemof-demand and lpagg.
 → Day-type profiles in `data/vdi4655/load_profiles/`;
 daily factors in `data/vdi4655/Faktoren.csv`.
 

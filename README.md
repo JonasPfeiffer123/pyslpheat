@@ -108,19 +108,17 @@ and thread safety are described in
 
 ## Known issues
 
-The golden-master tests pin the current behaviour of the first two items
-(`tests/golden_cases.py`), so fixing one of them shows up there as an intended
-change.
-
-- **VDI 4655: Saturdays get the Sunday/holiday day type.** The Sunday/holiday
-  type days (`…S…`) go to Saturdays and holidays, and Sundays are treated as
-  working days. Weekdays are numbered 1 = Monday to 7 = Sunday (ISO 8601);
-  the classification still tests for weekday 6. Fixing this changes results
-  for every year.
+- **VDI 4655: data of the edition of 2008.** The type days follow VDI 4655:2021,
+  but the daily factors and the profiles are those of May 2008. The edition of
+  2021 has other factors for all climate zones; its profiles are only on the
+  CD-ROM of the standard.
+- **VDI 4655: possible offset of the MFH profiles.** Every `MFH` profile lies
+  exactly 15 minutes later than in oemof-demand and lpagg. Which of them is
+  right can only be checked against the data files of the standard.
 - **`peak_design_kW` without `design_temperature` is ignored.** Design-load
   scaling (modes B and C) needs both values. If `annual_heat_kWh` and only
   `peak_design_kW` are given, the profile is scaled by annual energy alone and
-  no warning is issued.
+  a warning is logged.
 
 Effects on [DistrictHeatingSim](https://github.com/JonasPfeiffer123/DistrictHeatingSim):
 
