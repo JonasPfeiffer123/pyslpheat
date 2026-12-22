@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.8.0] — 2026-12-22
 
 ### Fixed
 - BDEW: `GHA05` returned 0 kWh for the whole year. Its coefficient `B` had lost
